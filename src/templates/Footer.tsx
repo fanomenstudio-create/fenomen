@@ -21,7 +21,7 @@ export default function FenomenFooter({
         {/* Логотип */}
         <a
           href={homeHref}
-          className={`flex shrink-0 flex-col items-start justify-center rounded-sm font-normal ${focus}`}
+          className={`flex shrink-0 flex-col items-center justify-center rounded-sm font-normal md:items-start ${focus}`}
         >
           <span className="font-['Cormorant_Garamond:Regular',Georgia,serif] text-[24px] leading-[30px] tracking-[0.6px] text-[#211e1f]">
             {brandName}
