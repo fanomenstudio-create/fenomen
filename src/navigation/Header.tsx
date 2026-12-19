@@ -20,7 +20,7 @@ export type FenomenHeaderProps = {
 
 const focus = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#784784]'
 
-export default function FenomenHeader({ sectionIds }: FenomenHeaderProps) {
+export default function Header({ sectionIds }: FenomenHeaderProps) {
   const [isOpen, setIsOpen] = useState(false)
   const href = (key: NavigationKey) => `#${sectionIds?.[key] ?? key}`
 
@@ -126,7 +126,7 @@ export default function FenomenHeader({ sectionIds }: FenomenHeaderProps) {
       {/* Випадаюче мобільне меню */}
       <div
         id="mobile-navigation"
-        className={`relative z-50 grid bg-[#fcfcfc] transition-[grid-template-rows,opacity] duration-300 ease-in-out md:hidden ${
+        className={`relative z-50 grid bg-[#FBFAF7] transition-[grid-template-rows,opacity] duration-300 ease-in-out md:hidden ${
           isOpen ? 'grid-rows-[1fr] border-b border-[#e8e5e6] opacity-100' : 'grid-rows-[0fr] opacity-0'
         }`}
       >

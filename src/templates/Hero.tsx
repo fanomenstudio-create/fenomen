@@ -48,15 +48,21 @@ function HeroSection() {
           <p className="max-w-[448px] text-base leading-6 text-copy">
             FENOMEN — салон краси у Володимирі. Фарбування, блонд і вихід з чорного, лікування волосся, стрижки, зачіски, борода та брови.
           </p>
-          <div className="flex w-full flex-wrap items-stretch gap-3 pt-2">
-            <a className={`${cta} text-[#FBFAF7] bg-[#211e1f] text-paper hover:bg-[#141111]`} href="#contacts">
-              Записатися
-              <img alt="" src={`${assetPathPrefix}/hero_icon.png`} width={15} height={14} />
-            </a>
-            <a className={`${cta} border border-[#ddd6d1] py-[11px] text-[#1c1a1a] hover:bg-[#f5f1ee]`} href="#services">
-              Переглянути послуги
-            </a>
-          </div>
+         <div className="flex w-full flex-col gap-3 pt-2 sm:flex-row sm:flex-wrap sm:items-stretch">
+  <a
+    className={`${cta} w-full bg-[#211e1f] text-[#FBFAF7] hover:bg-[#141111] sm:w-auto`}
+    href="#contacts"
+  >
+    Записатися
+    <img alt="" src={`${assetPathPrefix}/hero_icon.png`} width={15} height={14} />
+  </a>
+  <a
+    className={`${cta} w-full border border-[#ddd6d1] py-[11px] text-[#1c1a1a] hover:bg-[#f5f1ee] sm:w-auto`}
+    href="#services"
+  >
+    Переглянути послуги
+  </a>
+</div>
           <p className="pt-4 text-xs leading-4 tracking-[0.3px] text-muted">
             <span aria-hidden="true" className="font-rating-symbol text-accent">
               ★★★★★
