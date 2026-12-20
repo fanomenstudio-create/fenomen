@@ -6,6 +6,9 @@ const assetPathPrefix = '/assets'
 const filters = ['Всі', 'Фарбування', 'Блонд', 'Стрижки', 'Зачіски', 'Брови', 'До і після'] as const
 type Filter = (typeof filters)[number]
 
+const MAX_PHOTOS_IN_ALL = 4
+const MAX_COMPARISONS_IN_ALL = 1
+
 export type GalleryPhoto = {
   id: string
   image: string
@@ -26,24 +29,15 @@ export type GalaryProps = {
   comparisons?: GalleryComparison[]
 }
 
-
-
 const defaultPhotos: GalleryPhoto[] = [
   { id: 'p-1', image: 'img_1.webp', title: 'Балаяж на довге волосся FENOMEN', category: 'Фарбування', span: 'tall' },
   { id: 'p-2', image: 'img_1.webp', title: 'Платиновий блонд каре FENOMEN', category: 'Блонд' },
   { id: 'p-3', image: 'img_1.webp', title: 'Текстурне каре FENOMEN', category: 'Стрижки' },
   { id: 'p-4', image: 'img_1.webp', title: 'Святкова зачіска FENOMEN', category: 'Зачіски', span: 'tall' },
-  { id: 'p-5', image: 'img_1.webp', title: 'Корекція та фарбування брів FENOMEN', category: 'Брови' },
-  { id: 'p-6', image: 'img_2.webp', title: 'Карамельне фарбування з блиском FENOMEN', category: 'Фарбування', span: 'wide' },
-  { id: 'p-7', image: 'img_1.webp', title: 'Медовий блонд хвилі FENOMEN', category: 'Блонд' },
-  { id: 'p-8', image: 'img_1.webp', title: 'Вечірня зачіска FENOMEN', category: 'Зачіски' },
-  { id: 'p-9', image: 'img_1.webp', title: 'Чоловіча стрижка та борода FENOMEN', category: 'Стрижки' },
-  { id: 'p-10', image: 'img_1.webp', title: 'Ламінування брів FENOMEN', category: 'Брови' },
 ]
 
 const defaultComparisons: GalleryComparison[] = [
   { id: 'c-1', title: 'Вихід з чорного кольору в блонд FENOMEN', before: 'img_1.webp', after: 'img_2.webp' },
-  { id: 'c-2', title: 'Лікування волосся FENOMEN', before: 'img_2.webp', after: 'img_1.webp' },
 ]
 
 function resolveImageSrc(src: string) {
@@ -52,7 +46,8 @@ function resolveImageSrc(src: string) {
 }
 
 const card = 'relative isolate overflow-hidden rounded-lg bg-gallery-surface'
-const badge = 'absolute rounded-md px-2 py-1 text-[10px] leading-[1.5] tracking-[1.8px] uppercase'
+const badge =
+  'absolute rounded-md border border-[#FBFAF7] bg-[#FBFAF7]/90 px-2.5 py-1 text-[10px] leading-[1.5] tracking-[1.8px] uppercase text-[#211E1F] ring-1 ring-[#FBFAF7]'
 const focusRing =
   'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#784784]'
 
@@ -88,17 +83,16 @@ function GalleryImage({ image, title, zoom }: { image: string; title: string; zo
 function PhotoCard({ photo }: { photo: GalleryPhoto }) {
   const spanClass =
     photo.span === 'tall'
-      ? 'aspect-[4/5] lg:row-span-2 lg:aspect-auto lg:min-h-[420px]'
+      ? 'aspect-[3/4] lg:row-span-2 lg:aspect-auto lg:min-h-[460px]'
       : photo.span === 'wide'
-        ? 'col-span-2 aspect-[16/10] lg:aspect-auto lg:min-h-[320px]'
-        : 'aspect-[4/3]'
+        ? 'col-span-2 aspect-[4/3] lg:aspect-auto lg:min-h-[320px]'
+        : 'aspect-[3/4]'
 
   return (
     <figure className={`${card} group ${spanClass}`}>
       <GalleryImage image={photo.image} title={photo.title} zoom />
-      <figcaption className="pointer-events-none absolute inset-x-0 bottom-0 flex items-end justify-between gap-2 bg-linear-to-t from-black/80 via-black/40 to-transparent p-3 pt-8 text-sm leading-5 text-gallery-paper opacity-0 transition-opacity group-hover:opacity-100">
-        <span className="truncate">{photo.title}</span>
-        <span className="shrink-0 text-xs text-gallery-paper/80">{photo.category}</span>
+      <figcaption className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/45 to-transparent px-3.5 pt-10 pb-3 text-sm leading-5 text-white opacity-0 transition-opacity duration-200 group-hover:opacity-100">
+        <span className="block truncate">{photo.title}</span>
       </figcaption>
     </figure>
   )
@@ -115,49 +109,41 @@ function ComparisonCard({
 }) {
   return (
     <figure
-      className={`${card} group col-span-2 aspect-[16/10] focus-within:ring-2 focus-within:ring-gallery-accent focus-within:ring-offset-2 focus-within:ring-offset-gallery-paper`}
+      className={`${card} group aspect-[3/4] focus-within:ring-2 focus-within:ring-gallery-accent focus-within:ring-offset-2 focus-within:ring-offset-[#FBFAF7]`}
     >
+      {/* Базовий шар: фото «Після» (правіше лінії) */}
       <GalleryImage image={item.after} title={`${item.title} — після`} />
+
+      {/* Верхній шар: фото «До», чітко обрізаний вертикальною лінією на position% */}
       <div
         className="absolute inset-0"
-        style={
-          position === 50
-            ? {
-                WebkitMaskImage: `url("${assetPathPrefix}/a21b2bb3fcc89b8f.svg")`,
-                maskImage: `url("${assetPathPrefix}/a21b2bb3fcc89b8f.svg")`,
-                WebkitMaskSize: '100% 100%',
-                maskSize: '100% 100%',
-                WebkitMaskRepeat: 'no-repeat',
-                maskRepeat: 'no-repeat',
-              }
-            : { clipPath: `inset(0 ${100 - position}% 0 0)` }
-        }
+        style={{ clipPath: `inset(0 ${100 - position}% 0 0)` }}
       >
         <GalleryImage image={item.before} title={`${item.title} — до`} />
       </div>
 
-      <span className={`${badge} pointer-events-none top-3 left-3 bg-gallery-ink/70 text-gallery-paper`}>
+      {/* Маркування «До» та «Після» — чорний текст + обводка кольору фону секції */}
+      <span className={`${badge} pointer-events-none top-3 left-3`}>
         До
       </span>
-      <span className={`${badge} pointer-events-none top-3 right-3 bg-gallery-paper/90 text-gallery-ink`}>
+      <span className={`${badge} pointer-events-none top-3 right-3`}>
         Після
       </span>
 
+      {/* Розділювальна лінія та ручка повзунка */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-y-0 grid w-0 place-items-center"
+        className="pointer-events-none absolute inset-y-0 z-[5] grid w-0 place-items-center"
         style={{ left: `${position}%` }}
       >
-        <div className="absolute inset-y-0 left-0 w-0.5 bg-gallery-paper/90" />
-        <div className="absolute grid size-9 place-items-center rounded-full bg-gallery-paper">
-          <img alt="" src={`${assetPathPrefix}/513349b0d319236d.svg`} />
+        <div className="absolute inset-y-0 left-0 w-[2px] -translate-x-1/2 bg-[#FBFAF7] shadow-[0_0_0_1px_rgba(33,30,31,0.45)]" />
+        <div className="relative grid size-9 place-items-center rounded-full border-2 border-[#FBFAF7] bg-[#211E1F] text-[#FBFAF7] shadow-md">
+          <span className="text-[11px] leading-none tracking-tighter">↔</span>
         </div>
       </div>
 
-      <figcaption
-        className={`${badge} pointer-events-none bottom-3 left-3 max-w-[calc(100%-24px)] truncate bg-[#f1e8f0]/90 text-[#30242f]`}
-      >
-        {item.title}
+      <figcaption className="pointer-events-none absolute inset-x-0 bottom-0 z-[6] bg-gradient-to-t from-black/80 via-black/45 to-transparent px-3.5 pt-10 pb-3 text-sm leading-5 text-white opacity-0 transition-opacity duration-200 group-hover:opacity-100">
+        <span className="block truncate">{item.title}</span>
       </figcaption>
 
       <input
@@ -179,14 +165,27 @@ export default function Galary({
   comparisons = defaultComparisons,
 }: GalaryProps) {
   const [filter, setFilter] = useState<Filter>('Всі')
+  const [showAll, setShowAll] = useState(false)
   const [positions, setPositions] = useState<Record<string, number>>({})
 
   const showPhotos = filter !== 'До і після'
   const showComparisons = filter === 'Всі' || filter === 'До і після'
 
-  const shownPhotos =
+  const filteredPhotos =
     filter === 'Всі' ? photos : showPhotos ? photos.filter((photo) => photo.category === filter) : []
-  const shownComparisons = showComparisons ? comparisons : []
+  const filteredComparisons = showComparisons ? comparisons : []
+
+  const isLimitedAll = filter === 'Всі' && !showAll
+  const shownPhotos = isLimitedAll ? filteredPhotos.slice(0, MAX_PHOTOS_IN_ALL) : filteredPhotos
+  const shownComparisons = isLimitedAll
+    ? filteredComparisons.slice(0, MAX_COMPARISONS_IN_ALL)
+    : filteredComparisons
+
+  const totalItems = filteredPhotos.length + filteredComparisons.length
+  const hasMoreInAll =
+    filter === 'Всі' &&
+    (filteredPhotos.length > MAX_PHOTOS_IN_ALL ||
+      filteredComparisons.length > MAX_COMPARISONS_IN_ALL)
 
   return (
     <section
@@ -199,7 +198,7 @@ export default function Galary({
         <header className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
           <div className="flex shrink-0 flex-col gap-3">
             <p className="text-xs leading-4 tracking-[3.6px] text-gallery-accent uppercase">— Наші роботи</p>
-            <h2 id="portfolio-title" className="font-gallery-heading text-[48px] leading-none font-normal">
+            <h2 id="portfolio-title" className="font-gallery-heading text-[48px] leading-none font-normal ">
               Галерея <em className="font-gallery-italic text-gallery-accent italic">робіт</em>
             </h2>
           </div>
@@ -213,7 +212,10 @@ export default function Galary({
                   type="button"
                   aria-pressed={active}
                   aria-controls="portfolio-grid"
-                  onClick={() => setFilter(label)}
+                  onClick={() => {
+                    setFilter(label)
+                    setShowAll(false)
+                  }}
                   className={`min-h-11 cursor-pointer rounded-full px-4 py-2 text-sm leading-5 transition-colors ${focusRing} ${
                     active
                       ? 'bg-[#211E1F] text-[#FBFAF7]'
@@ -244,10 +246,21 @@ export default function Galary({
           ))}
         </div>
 
-        <p role="status" className="text-xs leading-4 text-[#555152]">
-          Показано {shownPhotos.length + shownComparisons.length} з {photos.length + comparisons.length} робіт
-          {shownComparisons.length > 0 && ' · у картках «До / Після» можна потягнути повзунок'}
-        </p>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p role="status" className="text-xs leading-4 text-[#555152]">
+           У картках «До / Після» можна потягнути повзунок
+          </p>
+
+          {hasMoreInAll && (
+            <button
+              type="button"
+              onClick={() => setShowAll((prev) => !prev)}
+              className={`cursor-pointer rounded-full bg-gallery-surface px-4 py-2 text-xs font-medium text-[#211E1F] transition-colors hover:bg-[#ece7e3] ${focusRing}`}
+            >
+              {showAll ? 'Згорнути до превʼю' : 'Показати всі роботи'}
+            </button>
+          )}
+        </div>
       </div>
     </section>
   )

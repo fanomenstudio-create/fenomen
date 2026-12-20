@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
 
 const CATEGORIES = ['Фарбування', 'Блонд', 'Стрижки', 'Зачіски', 'Брови'] as const
@@ -14,15 +14,14 @@ type GalleryRow = {
   title: string
   category: string
   span: SpanType
-  image_url: string
-  public_id: string
-  before_url: string
-  before_public_id: string
-  after_url: string
-  after_public_id: string
+  image_url: string | null
+  public_id: string | null
+  before_url: string | null
+  before_public_id: string | null
+  after_url: string | null
+  after_public_id: string | null
   sort_order: number
 }
-
 
 type CloudinaryUploadResponse = {
   secure_url?: string
@@ -30,7 +29,20 @@ type CloudinaryUploadResponse = {
   error?: { message?: string }
 }
 
+const MAX_FILE_SIZE_MB = 10
+
+function validateImageFile(file: File) {
+  if (!file.type.startsWith('image/')) {
+    throw new Error('Оберіть файл зображення (JPG, PNG, WEBP)')
+  }
+  if (file.size > MAX_FILE_SIZE_MB * 1024 * 1024) {
+    throw new Error(`Файл завеликий (максимум ${MAX_FILE_SIZE_MB} МБ)`)
+  }
+}
+
 async function uploadToCloudinary(file: File) {
+  validateImageFile(file)
+
   const cloudName = process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME
   const preset = process.env.NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET
 
@@ -59,8 +71,10 @@ async function uploadToCloudinary(file: File) {
 }
 
 export default function AdminGalleryPage() {
-  const supabase = createClient()
+  const supabase = useMemo(() => createClient(), [])
+
   const [items, setItems] = useState<GalleryRow[]>([])
+  const [savedTitles, setSavedTitles] = useState<Record<string, string>>({})
   const [loading, setLoading] = useState(true)
 
   const [kind, setKind] = useState<KindType>('photo')
@@ -71,6 +85,7 @@ export default function AdminGalleryPage() {
   const [photoFile, setPhotoFile] = useState<File | null>(null)
   const [beforeFile, setBeforeFile] = useState<File | null>(null)
   const [afterFile, setAfterFile] = useState<File | null>(null)
+  const [formKey, setFormKey] = useState(0)
 
   const [filterCategory, setFilterCategory] = useState<string>('Всі')
   const [searchQuery, setSearchQuery] = useState('')
@@ -79,12 +94,21 @@ export default function AdminGalleryPage() {
   const [deletingId, setDeletingId] = useState<string | null>(null)
   const [message, setMessage] = useState<string | null>(null)
 
-  const notify = (text: string) => {
-    setMessage(text)
-    setTimeout(() => setMessage(null), 3000)
-  }
+  const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
-  const loadItems = async () => {
+  const notify = useCallback((text: string) => {
+    setMessage(text)
+    if (toastTimerRef.current) clearTimeout(toastTimerRef.current)
+    toastTimerRef.current = setTimeout(() => setMessage(null), 3000)
+  }, [])
+
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current) clearTimeout(toastTimerRef.current)
+    }
+  }, [])
+
+  const loadItems = useCallback(async () => {
     setLoading(true)
     const { data, error } = await supabase
       .from('gallery')
@@ -95,14 +119,16 @@ export default function AdminGalleryPage() {
     if (error) {
       notify(`Помилка завантаження списку: ${error.message}`)
     } else if (data) {
-      setItems(data as GalleryRow[])
+      const rows = data as GalleryRow[]
+      setItems(rows)
+      setSavedTitles(Object.fromEntries(rows.map((r) => [r.id, r.title ?? ''])))
     }
     setLoading(false)
-  }
+  }, [supabase, notify])
 
   useEffect(() => {
     loadItems()
-  }, [])
+  }, [loadItems])
 
   const stats = useMemo(() => {
     const photos = items.filter((i) => i.kind === 'photo').length
@@ -126,8 +152,8 @@ export default function AdminGalleryPage() {
 
       const matchesSearch =
         !q ||
-        item.title.toLowerCase().includes(q) ||
-        item.category.toLowerCase().includes(q)
+        (item.title || '').toLowerCase().includes(q) ||
+        (item.category || '').toLowerCase().includes(q)
 
       return matchesCat && matchesSearch
     })
@@ -135,24 +161,34 @@ export default function AdminGalleryPage() {
 
   const handleUpload = async (e: React.FormEvent) => {
     e.preventDefault()
+    if (uploading) return
     setUploading(true)
 
     try {
-      let payload: Partial<GalleryRow> = {
+      const nextSortOrder =
+        items.reduce((max, item) => Math.max(max, Number(item.sort_order) || 0), 0) + 1
+
+      const basePayload = {
         kind,
         title: title.trim() || 'Робота салону FENOMEN',
         category: kind === 'comparison' ? 'До і після' : category,
-        span,
-        sort_order: items.length + 1,
+        span: kind === 'comparison' ? ('normal' as SpanType) : span,
+        sort_order: nextSortOrder,
       }
+
+      let insertPayload: Omit<GalleryRow, 'id'>
 
       if (kind === 'photo') {
         if (!photoFile) throw new Error('Обери фото')
         const uploaded = await uploadToCloudinary(photoFile)
-        payload = {
-          ...payload,
+        insertPayload = {
+          ...basePayload,
           image_url: uploaded.url,
           public_id: uploaded.publicId,
+          before_url: null,
+          before_public_id: null,
+          after_url: null,
+          after_public_id: null,
         }
       } else {
         if (!beforeFile || !afterFile) {
@@ -162,8 +198,10 @@ export default function AdminGalleryPage() {
           uploadToCloudinary(beforeFile),
           uploadToCloudinary(afterFile),
         ])
-        payload = {
-          ...payload,
+        insertPayload = {
+          ...basePayload,
+          image_url: null,
+          public_id: null,
           before_url: beforeUp.url,
           before_public_id: beforeUp.publicId,
           after_url: afterUp.url,
@@ -173,17 +211,20 @@ export default function AdminGalleryPage() {
 
       const { data, error } = await supabase
         .from('gallery')
-        .insert(payload)
+        .insert(insertPayload)
         .select()
         .single()
 
       if (error) throw new Error(error.message)
 
-      setItems((prev) => [data as GalleryRow, ...prev])
+      const created = data as GalleryRow
+      setItems((prev) => [created, ...prev])
+      setSavedTitles((prev) => ({ ...prev, [created.id]: created.title ?? '' }))
       setTitle('')
       setPhotoFile(null)
       setBeforeFile(null)
       setAfterFile(null)
+      setFormKey((k) => k + 1)
       notify('Додано до галереї')
     } catch (err) {
       notify(err instanceof Error ? err.message : 'Помилка збереження')
@@ -196,32 +237,53 @@ export default function AdminGalleryPage() {
     id: string,
     patch: Partial<Pick<GalleryRow, 'title' | 'category' | 'span' | 'sort_order'>>
   ) => {
+    if (typeof patch.title === 'string') {
+      const trimmed = patch.title.trim() || 'Робота салону FENOMEN'
+      if (trimmed === (savedTitles[id] ?? '')) {
+        setItems((prev) =>
+          prev.map((item) => (item.id === id ? { ...item, title: trimmed } : item))
+        )
+        return
+      }
+      patch = { ...patch, title: trimmed }
+    }
+
     const { error } = await supabase.from('gallery').update(patch).eq('id', id)
     if (error) {
       notify(`Помилка оновлення: ${error.message}`)
       return
     }
+
     setItems((prev) => prev.map((item) => (item.id === id ? { ...item, ...patch } : item)))
+    if (typeof patch.title === 'string') {
+      setSavedTitles((prev) => ({ ...prev, [id]: patch.title! }))
+    }
     notify('Зміни збережено')
   }
 
   const handleDelete = async (item: GalleryRow) => {
+    if (deletingId) return
     if (!confirm(`Видалити «${item.title || 'роботу'}» з галереї та Cloudinary?`)) return
 
     setDeletingId(item.id)
-    const publicIds =
+    const publicIds = (
       item.kind === 'comparison'
         ? [item.before_public_id, item.after_public_id]
         : [item.public_id]
+    ).filter((id): id is string => Boolean(id))
 
-    try {
-      await fetch('/api/cloudinary/delete', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ publicIds }),
-      })
-    } catch {
-      // Навіть якщо файл уже видалено в Cloudinary, не блокуємо чистку БД
+    let cloudinaryFailed = false
+    if (publicIds.length > 0) {
+      try {
+        const res = await fetch('/api/cloudinary/delete', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ publicIds }),
+        })
+        if (!res.ok) cloudinaryFailed = true
+      } catch {
+        cloudinaryFailed = true
+      }
     }
 
     const { error } = await supabase.from('gallery').delete().eq('id', item.id)
@@ -233,7 +295,16 @@ export default function AdminGalleryPage() {
     }
 
     setItems((prev) => prev.filter((i) => i.id !== item.id))
-    notify('Видалено')
+    setSavedTitles((prev) => {
+      const next = { ...prev }
+      delete next[item.id]
+      return next
+    })
+    notify(
+      cloudinaryFailed
+        ? 'Видалено з БД, але перевірте видалення в Cloudinary'
+        : 'Видалено'
+    )
   }
 
   return (
@@ -265,8 +336,8 @@ export default function AdminGalleryPage() {
         </div>
       )}
 
-      {/* Форма завантаження */}
       <form
+        key={formKey}
         onSubmit={handleUpload}
         className="mt-6 space-y-4 rounded-xl border border-[#e6dde8] bg-white p-6"
       >
@@ -373,7 +444,6 @@ export default function AdminGalleryPage() {
         </button>
       </form>
 
-      {/* Фільтри та пошук по наявних фото */}
       <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex flex-wrap gap-2">
           {(['Всі', ...CATEGORIES, 'До і після'] as const).map((label) => {
@@ -411,7 +481,6 @@ export default function AdminGalleryPage() {
         />
       </div>
 
-      {/* Список наявних робіт */}
       {loading ? (
         <p className="mt-6 text-sm text-[#555152]">Завантаження списку...</p>
       ) : filteredItems.length === 0 ? (
@@ -428,15 +497,21 @@ export default function AdminGalleryPage() {
               <div className="relative">
                 {item.kind === 'comparison' ? (
                   <div className="grid h-52 grid-cols-2">
-                    <img src={item.before_url} alt="До" className="h-full w-full object-cover" />
-                    <img src={item.after_url} alt="Після" className="h-full w-full object-cover" />
+                    {item.before_url && (
+                      <img src={item.before_url} alt="До" className="h-full w-full object-cover" />
+                    )}
+                    {item.after_url && (
+                      <img src={item.after_url} alt="Після" className="h-full w-full object-cover" />
+                    )}
                   </div>
                 ) : (
-                  <img
-                    src={item.image_url}
-                    alt={item.title}
-                    className="h-52 w-full object-cover"
-                  />
+                  item.image_url && (
+                    <img
+                      src={item.image_url}
+                      alt={item.title}
+                      className="h-52 w-full object-cover"
+                    />
+                  )
                 )}
                 <span className="absolute top-2.5 left-2.5 rounded-md bg-black/70 px-2 py-0.5 text-[11px] font-medium text-white">
                   {item.kind === 'comparison' ? 'До / Після' : item.category}
