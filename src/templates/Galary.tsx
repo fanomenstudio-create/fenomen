@@ -26,6 +26,8 @@ export type GalaryProps = {
   comparisons?: GalleryComparison[]
 }
 
+
+
 const defaultPhotos: GalleryPhoto[] = [
   { id: 'p-1', image: 'img_1.webp', title: 'Балаяж на довге волосся FENOMEN', category: 'Фарбування', span: 'tall' },
   { id: 'p-2', image: 'img_1.webp', title: 'Платиновий блонд каре FENOMEN', category: 'Блонд' },
