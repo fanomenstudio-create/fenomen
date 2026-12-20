@@ -23,6 +23,13 @@ type GalleryRow = {
   sort_order: number
 }
 
+
+type CloudinaryUploadResponse = {
+  secure_url?: string
+  public_id?: string
+  error?: { message?: string }
+}
+
 async function uploadToCloudinary(file: File) {
   const cloudName = process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME
   const preset = process.env.NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET
@@ -40,14 +47,14 @@ async function uploadToCloudinary(file: File) {
     { method: 'POST', body: formData }
   )
 
-  const data = await res.json()
-  if (!res.ok) {
-    throw new Error(data?.error?.message || 'Помилка завантаження в Cloudinary')
+  const data = (await res.json()) as CloudinaryUploadResponse
+  if (!res.ok || !data.secure_url || !data.public_id) {
+    throw new Error(data.error?.message || 'Помилка завантаження в Cloudinary')
   }
 
   return {
-    url: data.secure_url as string,
-    publicId: data.public_id as string,
+    url: data.secure_url,
+    publicId: data.public_id,
   }
 }
 
