@@ -15,7 +15,7 @@ export const Meta = (props: IMetaProps) => {
     props.canonical ??
     (typeof window !== 'undefined' ? window.location.href : router.asPath);
 
-  const fullTitle = 'verk-detailing | Детейлінг студія у Володимирі';
+  const fullTitle = 'FENOMEN — Салон краси у Володимирі';
 
   return (
     <Head>

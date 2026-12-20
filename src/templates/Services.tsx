@@ -45,7 +45,7 @@ const defaultServices: ServiceItem[] = [
   {
     number: '06',
     title: 'Зачіски',
-    description: 'Вечірні та весільні образи',
+    description: 'Вечірні та святкові образи',
   },
   {
     number: '07',
@@ -76,14 +76,14 @@ export default function FenomenServices({
     <section
       id={id}
       aria-labelledby="fenomen-services-heading"
-      className="w-full bg-[#f4f1ee] py-16 md:py-20 lg:py-24"
+      className="w-full bg-[#F5F1EE] py-16 md:py-20 lg:py-24"
       lang="uk"
     >
       <div className="mx-auto w-full max-w-[1380px] px-4 md:px-6 lg:px-10">
         {/* Верхній блок: заголовок + примітка */}
         <div className="mb-10 flex flex-col justify-between gap-6 md:mb-12 md:flex-row md:items-end">
           <div>
-            <p className="font-['Manrope:Regular',sans-serif] text-[11px] leading-[16px] tracking-[2.4px] text-[#9c82a3] uppercase">
+            <p className="font-['Manrope:Regular',sans-serif] text-[11px] leading-[16px] tracking-[2.4px] text-[#784784] uppercase">
               {eyebrow}
             </p>
             <h2
@@ -94,7 +94,7 @@ export default function FenomenServices({
             </h2>
           </div>
 
-          <p className="max-w-[340px] font-['Manrope:Regular',sans-serif] text-[13px] leading-[20px] text-[#6d666a]">
+          <p className="max-w-[340px] font-['Manrope:Regular',sans-serif] text-[13px] leading-[20px] text-[#555152]">
             {note}
           </p>
         </div>

@@ -16,7 +16,7 @@ export default function FenomenFooter({
   year = 2026,
 }: FenomenFooterProps) {
   return (
-    <footer className="w-full bg-[#f4edf6]" lang="uk">
+    <footer className="w-full bg-[#F1E8F0]" lang="uk">
       <div className="mx-auto flex min-h-24 w-full flex-col items-center justify-between gap-4 px-4 py-5 md:flex-row md:px-6 lg:px-10">
         {/* Логотип */}
         <a

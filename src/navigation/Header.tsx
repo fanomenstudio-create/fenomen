@@ -75,7 +75,7 @@ export default function Header({ sectionIds }: FenomenHeaderProps) {
           href={href('contacts')}
           className={`group hidden min-h-11 shrink-0 items-center rounded-md font-['Manrope:Regular',sans-serif] text-[14px] leading-[20px] font-normal text-[#fbfaf7] md:flex ${focus}`}
         >
-          <span className="flex items-center gap-2 rounded-[6px] bg-[#211e1f] px-5 py-2.5 transition-colors group-hover:bg-[#141111]">
+          <span className="flex items-center gap-2 rounded-[6px] bg-[#3a3838] px-5 py-2.5 transition-colors group-hover:bg-[#141111]">
             Записатися
             <object
               aria-hidden="true"
@@ -151,7 +151,7 @@ export default function Header({ sectionIds }: FenomenHeaderProps) {
               onClick={closeMenu}
               className={`group flex min-h-11 w-full items-center justify-center rounded-md font-['Manrope:Regular',sans-serif] text-[14px] leading-[20px] font-normal text-[#fbfaf7] ${focus}`}
             >
-              <span className="flex w-full items-center justify-center gap-2 rounded-[6px] bg-[#211e1f] px-5 py-3 transition-colors group-hover:bg-[#141111]">
+              <span className="flex w-full items-center justify-center gap-2 rounded-[6px] bg-[#3a3838] px-5 py-3 transition-colors group-hover:bg-[#141111]">
                 Записатися
                 <object
                   aria-hidden="true"

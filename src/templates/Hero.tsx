@@ -50,18 +50,28 @@ function HeroSection() {
           </p>
          <div className="flex w-full flex-col gap-3 pt-2 sm:flex-row sm:flex-wrap sm:items-stretch">
   <a
-    className={`${cta} w-full bg-[#211e1f] text-[#FBFAF7] hover:bg-[#141111] sm:w-auto`}
-    href="#contacts"
+  className={`${cta} w-full bg-[#3a3838] text-[#FBFAF7] hover:bg-[#141111] sm:w-auto`}
+  href="#contacts"
+>
+  Записатися
+  <svg
+    viewBox="0 0 16 16"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="1.5"
+    className="h-3.5 w-3.5 shrink-0"
+    aria-hidden="true"
   >
-    Записатися
-    <img alt="" src={`${assetPathPrefix}/hero_icon.png`} width={15} height={14} />
-  </a>
+    <path d="M4.5 11.5L11.5 4.5" strokeLinecap="round" />
+    <path d="M6 4.5H11.5V10" strokeLinecap="round" strokeLinejoin="round" />
+  </svg>
+</a>
   <a
-    className={`${cta} w-full border border-[#ddd6d1] py-[11px] text-[#1c1a1a] hover:bg-[#f5f1ee] sm:w-auto`}
-    href="#services"
-  >
-    Переглянути послуги
-  </a>
+  className={`${cta} w-full border border-[#ddd6d1] py-[11px] text-[#1c1a1a] hover:bg-[#f5f1ee] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#784784] sm:w-auto`}
+  href="#services"
+>
+  Переглянути послуги
+</a>
 </div>
           <p className="pt-4 text-xs leading-4 tracking-[0.3px] text-muted">
             <span aria-hidden="true" className="font-rating-symbol text-accent">

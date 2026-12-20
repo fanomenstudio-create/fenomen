@@ -4,7 +4,11 @@ import  Footer  from './Footer';
 import { Meta } from '../layout/Meta';
 import { AppConfig } from '../utils/AppConfig';
 import Hero from './Hero';
-import Services from './Services';
+
+import About from './About';
+import Contacts from './Contacts';
+import ServiceCategory from './ServiceCategory';
+import Galary from './Galary';
 
 const Base = () => (
   <div className="text-gray-600 antialiased">
@@ -12,7 +16,11 @@ const Base = () => (
     <Header />
     <main lang="uk">
       <Hero />
-      <Services />
+      
+      <ServiceCategory />
+      <Galary />
+      <About />
+      <Contacts />
     </main>
     <Footer />
   </div>
