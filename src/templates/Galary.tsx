@@ -189,7 +189,7 @@ export default function Galary({
 
   return (
     <section
-      id="portfolio"
+      id="gallery"
       aria-labelledby="portfolio-title"
       className="bg-[#FBFAF7] px-4 py-12 font-gallery font-normal text-gallery-ink sm:px-8 lg:py-24"
       lang="uk"

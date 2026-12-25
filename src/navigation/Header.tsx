@@ -7,6 +7,7 @@ const assetPathPrefix = '/assets'
 const navigation = [
   { key: 'home', label: 'Головна' },
   { key: 'services', label: 'Послуги' },
+  { key: 'certificate', label: 'Сертифікат' },
   { key: 'gallery', label: 'Галерея' },
   { key: 'about', label: 'Про студію' },
   { key: 'contacts', label: 'Контакти' },
