@@ -1,3 +1,7 @@
+'use client'
+
+import { useEffect, useState } from 'react'
+
 export type FenomenContactsProps = {
   id?: string
   eyebrow?: string
@@ -14,12 +18,84 @@ export type FenomenContactsProps = {
   mapTitle?: string
 }
 
+type StudioStatus = {
+  label: string
+  tone: 'open' | 'closing' | 'closed'
+}
+
+const KYIV_TIME_ZONE = 'Europe/Kyiv'
+const CLOSING_SOON_MINUTES = 45
+
 const focus =
   'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#784784]'
 
+function getKyivStatus(now: Date = new Date()): StudioStatus {
+  const formatter = new Intl.DateTimeFormat('en-GB', {
+    timeZone: KYIV_TIME_ZONE,
+    weekday: 'short',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  })
+
+  const parts = formatter.formatToParts(now)
+  const weekday = parts.find((p) => p.type === 'weekday')?.value ?? ''
+  const hour = Number(parts.find((p) => p.type === 'hour')?.value ?? 0)
+  const minute = Number(parts.find((p) => p.type === 'minute')?.value ?? 0)
+  const minutesNow = hour * 60 + minute
+
+  let openMinutes: number | null = null
+  let closeMinutes: number | null = null
+
+  if (['Mon', 'Tue', 'Wed', 'Thu', 'Fri'].includes(weekday)) {
+    openMinutes = 9 * 60
+    closeMinutes = 19 * 60
+  } else if (weekday === 'Sat') {
+    openMinutes = 9 * 60
+    closeMinutes = 17 * 60
+  }
+
+  if (openMinutes === null || closeMinutes === null) {
+    return { label: 'Зачинено', tone: 'closed' }
+  }
+
+  if (minutesNow >= openMinutes && minutesNow < closeMinutes) {
+    if (closeMinutes - minutesNow <= CLOSING_SOON_MINUTES) {
+      return { label: 'Скоро зачиняється', tone: 'closing' }
+    }
+    return { label: 'Відчинено', tone: 'open' }
+  }
+
+  return { label: 'Зачинено', tone: 'closed' }
+}
+
+function statusStyles(tone: StudioStatus['tone']) {
+  switch (tone) {
+    case 'open':
+      return {
+        badge: 'border-emerald-200 bg-emerald-50 text-emerald-800',
+        dot: 'bg-emerald-500',
+        ping: 'bg-emerald-400',
+      }
+    case 'closing':
+      return {
+        badge: 'border-orange-200 bg-orange-50 text-orange-800',
+        dot: 'bg-orange-500',
+        ping: 'bg-orange-400',
+      }
+    case 'closed':
+    default:
+      return {
+        badge: 'border-rose-200 bg-rose-50 text-rose-800',
+        dot: 'bg-rose-500',
+        ping: 'bg-rose-400',
+      }
+  }
+}
+
 export default function Contacts({
   id = 'contacts',
-  eyebrow = '— ЧЕКАЄМО НА ВАС',
+
   heading = 'Контакти',
   address = 'вулиця Луцька, 105, Володимир, Волинська область',
   phone = '050 135 4404',
@@ -32,6 +108,19 @@ export default function Contacts({
   mapEmbedUrl = 'https://www.google.com/maps?q=%D0%B2%D1%83%D0%BB%D0%B8%D1%86%D1%8F+%D0%9B%D1%83%D1%86%D1%8C%D0%BA%D0%B0,+105,+%D0%92%D0%BE%D0%BB%D0%BE%D0%B4%D0%B8%D0%BC%D0%B8%D1%80&output=embed',
   mapTitle = 'Карта розташування студії FENOMEN',
 }: FenomenContactsProps) {
+  const [status, setStatus] = useState<StudioStatus>(() => getKyivStatus())
+
+  useEffect(() => {
+    setStatus(getKyivStatus())
+    const interval = window.setInterval(() => {
+      setStatus(getKyivStatus())
+    }, 60_000)
+
+    return () => window.clearInterval(interval)
+  }, [])
+
+  const badgeStyle = statusStyles(status.tone)
+
   return (
     <section
       id={id}
@@ -43,9 +132,7 @@ export default function Contacts({
         {/* Ліва колонка: контактні дані */}
         <div className="flex flex-col justify-between md:col-span-5 lg:col-span-4">
           <div>
-            <p className="font-['Manrope:Regular',sans-serif] text-[11px] leading-[16px] tracking-[2.4px] text-[#784784] uppercase">
-              {eyebrow}
-            </p>
+          
 
             <h2
               id="fenomen-contacts-heading"
@@ -107,7 +194,7 @@ export default function Contacts({
                 </div>
               </div>
 
-              {/* Графік роботи */}
+              {/* Графік роботи + індикатор збоку */}
               <div className="flex items-start gap-4 py-4">
                 <span
                   aria-hidden="true"
@@ -118,12 +205,35 @@ export default function Contacts({
                     <path d="M10 6.5V10l2.5 1.5" strokeLinecap="round" strokeLinejoin="round" />
                   </svg>
                 </span>
-                <div className="min-w-0">
-                  <dt className="font-['Manrope:Regular',sans-serif] text-[10px] leading-[14px] tracking-[1.6px] text-[#9a9497] uppercase">
-                    ГРАФІК РОБОТИ
-                  </dt>
-                  <dd className="mt-1 font-['Manrope:Regular',sans-serif] text-[14px] leading-[21px] text-[#2d2a2b]">
-                    {schedule}
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <dt className="font-['Manrope:Regular',sans-serif] text-[10px] leading-[14px] tracking-[1.6px] text-[#9a9497] uppercase">
+                      ГРАФІК РОБОТИ
+                    </dt>
+                    <span
+  role="status"
+  aria-live="polite"
+  title="Статус розраховано за київським часом"
+  className={`inline-flex shrink-0 items-center gap-2 rounded-full border px-2.5 py-0.5 font-['Manrope:Medium',sans-serif] text-[11px] leading-[16px] font-medium ${badgeStyle.badge}`}
+>
+  <span aria-hidden="true" className="relative flex h-2 w-2">
+    <span
+      className={`absolute inline-flex h-full w-full animate-ping rounded-full opacity-75 ${badgeStyle.ping}`}
+    />
+    <span
+      className={`relative inline-flex h-2 w-2 rounded-full ${badgeStyle.dot}`}
+    />
+  </span>
+  {status.label}
+</span>
+                  </div>
+                  <dd className="mt-1.5 space-y-0.5 font-['Manrope:Regular',sans-serif] text-[14px] leading-[21px] text-[#2d2a2b]">
+                    <p>Пн–Пт: 09:00–19:00</p>
+                    <p>Сб: 09:00–17:00</p>
+                    <p className="text-[#6d666a]">Нд: вихідний</p>
+                    {schedule ? (
+                      <p className="pt-1 text-[12.5px] text-[#6d666a]">{schedule}</p>
+                    ) : null}
                   </dd>
                 </div>
               </div>
