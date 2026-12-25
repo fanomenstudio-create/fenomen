@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://fenomen.fanomen-studio.workers.dev/sitemap.xml
