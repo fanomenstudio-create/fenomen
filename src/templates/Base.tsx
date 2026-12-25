@@ -9,6 +9,7 @@ import Contacts from './Contacts';
 import ServiceCategory from './ServiceCategory';
 import Galary from './Galary';
 import { Meta } from '@/layout/Meta';
+import Certificate from './Certificate';
 
 const Base = () => (
   <div className="text-gray-600 antialiased">
@@ -22,6 +23,7 @@ const Base = () => (
       <Hero />
       
       <ServiceCategory />
+      <Certificate />
       <Galary />
       <About />
       <Contacts />

@@ -7,6 +7,7 @@ import ServiceCategory from '@/templates/ServiceCategory'
 import Galary from '@/templates/Galary'
 import { createClient } from '@/lib/supabase/client'
 import { defaultServices } from '@/templates/ServiceCategory'
+import Certificate from '@/templates/Certificate'
 
 export const revalidate = 0
 
@@ -76,6 +77,7 @@ const comparisons =
       <main lang="uk">
         <Hero />
         <ServiceCategory services={services} />
+        <Certificate />
         <Galary photos={photos?.length ? photos : undefined} comparisons={comparisons?.length ? comparisons : undefined} />
         <About />
         <Contacts />
