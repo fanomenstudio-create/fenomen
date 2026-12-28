@@ -11,7 +11,7 @@ import { createClient } from '@/lib/supabase/client'
 
 export const revalidate = 0
 
-const SITE_URL = 'https://fenomen.fanomen-studio.workers.dev'
+const SITE_URL = 'https://fenomen.volyn.ua/'
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),

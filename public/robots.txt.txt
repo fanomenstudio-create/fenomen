@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://fenomen.fanomen-studio.workers.dev/sitemap.xml
+Sitemap: https://fenomen.volyn.ua/sitemap.xml
