@@ -1,13 +1,12 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 
 const assetPathPrefix = '/assets'
 const filters = ['Всі', 'Фарбування', 'Блонд', 'Стрижки', 'Зачіски', 'Брови', 'До і після'] as const
 type Filter = (typeof filters)[number]
 
-const MAX_PHOTOS_IN_ALL = 4
-const MAX_COMPARISONS_IN_ALL = 1
+const MAX_COMPARISONS_IN_ALL = 4
 
 export type GalleryPhoto = {
   id: string
@@ -30,14 +29,17 @@ export type GalaryProps = {
 }
 
 const defaultPhotos: GalleryPhoto[] = [
-  { id: 'p-1', image: 'img_1.webp', title: 'Балаяж на довге волосся FENOMEN', category: 'Фарбування', span: 'tall' },
+  { id: 'p-1', image: 'img_1.webp', title: 'Балаяж на довге волосся FENOMEN', category: 'Фарбування' },
   { id: 'p-2', image: 'img_1.webp', title: 'Платиновий блонд каре FENOMEN', category: 'Блонд' },
   { id: 'p-3', image: 'img_1.webp', title: 'Текстурне каре FENOMEN', category: 'Стрижки' },
-  { id: 'p-4', image: 'img_1.webp', title: 'Святкова зачіска FENOMEN', category: 'Зачіски', span: 'tall' },
+  { id: 'p-4', image: 'img_1.webp', title: 'Святкова зачіска FENOMEN', category: 'Зачіски' },
 ]
 
 const defaultComparisons: GalleryComparison[] = [
   { id: 'c-1', title: 'Вихід з чорного кольору в блонд FENOMEN', before: 'img_1.webp', after: 'img_2.webp' },
+  { id: 'c-2', title: 'Оновлення тону та блиску FENOMEN', before: 'img_1.webp', after: 'img_2.webp' },
+  { id: 'c-3', title: 'Корекція форми та фарбування FENOMEN', before: 'img_1.webp', after: 'img_2.webp' },
+  { id: 'c-4', title: 'Реконструкція та блонд FENOMEN', before: 'img_1.webp', after: 'img_2.webp' },
 ]
 
 function resolveImageSrc(src: string) {
@@ -45,21 +47,40 @@ function resolveImageSrc(src: string) {
   return `${assetPathPrefix}/${src}`
 }
 
-const card = 'relative isolate overflow-hidden rounded-lg bg-gallery-surface'
+const card = 'relative isolate overflow-hidden rounded-xl bg-[#F3EFEA] ring-1 ring-[#211E1F]/8'
 const badge =
   'absolute rounded-md border border-[#FBFAF7] bg-[#FBFAF7]/90 px-2.5 py-1 text-[10px] leading-[1.5] tracking-[1.8px] uppercase text-[#211E1F] ring-1 ring-[#FBFAF7]'
 const focusRing =
   'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#784784]'
 
-function GalleryImage({ image, title, zoom }: { image: string; title: string; zoom?: boolean }) {
+function GalleryImage({
+  image,
+  title,
+  zoom,
+  mode = 'natural',
+  className = '',
+}: {
+  image: string
+  title: string
+  zoom?: boolean
+  mode?: 'natural' | 'fill'
+  className?: string
+}) {
+  const [loaded, setLoaded] = useState(false)
   const [failed, setFailed] = useState(false)
+  const resolvedSrc = resolveImageSrc(image)
+
+  useEffect(() => {
+    setLoaded(false)
+    setFailed(false)
+  }, [resolvedSrc])
 
   if (failed) {
     return (
       <div
         role="img"
         aria-label={`${title}: фото недоступне`}
-        className="absolute inset-0 grid place-items-center bg-gallery-surface p-3 text-center text-sm text-[#423f40]"
+        className="grid min-h-[280px] w-full place-items-center bg-[#F3EFEA] p-4 text-center text-sm text-[#423f40]"
       >
         Фото недоступне
       </div>
@@ -67,30 +88,61 @@ function GalleryImage({ image, title, zoom }: { image: string; title: string; zo
   }
 
   return (
-    <img
-      src={resolveImageSrc(image)}
-      alt={title}
-      onError={() => setFailed(true)}
-      draggable={false}
-      decoding="async"
-      className={`absolute inset-0 block size-full select-none object-cover object-top ${
-        zoom ? 'group-hover:scale-105 motion-safe:transition-transform' : ''
-      }`}
-    />
+    <div className={`relative w-full overflow-hidden bg-[#F3EFEA] ${mode === 'fill' ? 'h-full' : ''}`}>
+      {!loaded && (
+        <div
+          aria-hidden="true"
+          className={`gallery-shimmer ${
+            mode === 'fill' ? 'absolute inset-0' : 'h-[360px] w-full'
+          }`}
+        />
+      )}
+
+      <img
+        src={resolvedSrc}
+        alt={title}
+        onLoad={() => setLoaded(true)}
+        onError={() => {
+          setFailed(true)
+          setLoaded(true)
+        }}
+        draggable={false}
+        decoding="async"
+        className={`select-none transition-[opacity,transform] duration-500 ease-out ${
+          mode === 'fill'
+            ? 'h-full w-full object-cover object-top'
+            : 'mx-auto block max-h-[520px] min-h-[280px] w-full bg-[#F3EFEA] object-contain'
+        } ${loaded ? 'translate-y-0 opacity-100' : 'translate-y-2 opacity-0'} ${
+          zoom ? 'group-hover:scale-[1.025]' : ''
+        } ${className}`}
+      />
+    </div>
   )
 }
 
-function PhotoCard({ photo }: { photo: GalleryPhoto }) {
-  const spanClass =
-    photo.span === 'tall'
-      ? 'aspect-[3/4] lg:row-span-2 lg:aspect-auto lg:min-h-[460px]'
-      : photo.span === 'wide'
-        ? 'col-span-2 aspect-[4/3] lg:aspect-auto lg:min-h-[320px]'
-        : 'aspect-[3/4]'
-
+function PhotoCard({
+  photo,
+  index,
+  onOpen,
+}: {
+  photo: GalleryPhoto
+  index: number
+  onOpen: (photo: GalleryPhoto) => void
+}) {
   return (
-    <figure className={`${card} group ${spanClass}`}>
-      <GalleryImage image={photo.image} title={photo.title} zoom />
+    <figure
+      style={{ animationDelay: `${Math.min(index * 70, 350)}ms` }}
+      className={`${card} gallery-card-enter group flex h-full flex-col justify-center`}
+    >
+      <button
+        type="button"
+        onClick={() => onOpen(photo)}
+        aria-label={`Відкрити фото: ${photo.title}`}
+        className={`block h-full w-full cursor-zoom-in text-left ${focusRing}`}
+      >
+        <GalleryImage image={photo.image} title={photo.title} zoom mode="natural" />
+      </button>
+
       <figcaption className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/45 to-transparent px-3.5 pt-10 pb-3 text-sm leading-5 text-white opacity-0 transition-opacity duration-200 group-hover:opacity-100">
         <span className="block truncate">{photo.title}</span>
       </figcaption>
@@ -100,37 +152,34 @@ function PhotoCard({ photo }: { photo: GalleryPhoto }) {
 
 function ComparisonCard({
   item,
+  index,
   position,
   onChange,
 }: {
   item: GalleryComparison
+  index: number
   position: number
   onChange: (position: number) => void
 }) {
   return (
     <figure
-      className={`${card} group aspect-[3/4] focus-within:ring-2 focus-within:ring-gallery-accent focus-within:ring-offset-2 focus-within:ring-offset-[#FBFAF7]`}
+      style={{ animationDelay: `${Math.min(index * 70, 350)}ms` }}
+      className={`${card} gallery-card-enter group min-h-[360px] sm:min-h-[440px] focus-within:ring-2 focus-within:ring-gallery-accent focus-within:ring-offset-2 focus-within:ring-offset-[#FBFAF7]`}
     >
-      {/* Базовий шар: фото «Після» (правіше лінії) */}
-      <GalleryImage image={item.after} title={`${item.title} — після`} />
+      <div className="absolute inset-0">
+        <GalleryImage image={item.after} title={`${item.title} — після`} mode="fill" />
+      </div>
 
-      {/* Верхній шар: фото «До», чітко обрізаний вертикальною лінією на position% */}
       <div
         className="absolute inset-0"
         style={{ clipPath: `inset(0 ${100 - position}% 0 0)` }}
       >
-        <GalleryImage image={item.before} title={`${item.title} — до`} />
+        <GalleryImage image={item.before} title={`${item.title} — до`} mode="fill" />
       </div>
 
-      {/* Маркування «До» та «Після» — чорний текст + обводка кольору фону секції */}
-      <span className={`${badge} pointer-events-none top-3 left-3`}>
-        До
-      </span>
-      <span className={`${badge} pointer-events-none top-3 right-3`}>
-        Після
-      </span>
+      <span className={`${badge} pointer-events-none top-3 left-3 z-[4]`}>До</span>
+      <span className={`${badge} pointer-events-none top-3 right-3 z-[4]`}>Після</span>
 
-      {/* Розділювальна лінія та ручка повзунка */}
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-y-0 z-[5] grid w-0 place-items-center"
@@ -160,6 +209,81 @@ function ComparisonCard({
   )
 }
 
+function PhotoModal({
+  photo,
+  onClose,
+}: {
+  photo: GalleryPhoto | null
+  onClose: () => void
+}) {
+  const [modalLoaded, setModalLoaded] = useState(false)
+
+  useEffect(() => {
+    setModalLoaded(false)
+  }, [photo?.id, photo?.image])
+
+  useEffect(() => {
+    if (!photo) return
+
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') onClose()
+    }
+
+    const previousOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    window.addEventListener('keydown', onKeyDown)
+
+    return () => {
+      document.body.style.overflow = previousOverflow
+      window.removeEventListener('keydown', onKeyDown)
+    }
+  }, [photo, onClose])
+
+  if (!photo) return null
+
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label={photo.title}
+      onClick={onClose}
+      className="gallery-modal-enter fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-4 backdrop-blur-sm sm:p-6"
+    >
+      <div
+        onClick={(event) => event.stopPropagation()}
+        className="relative flex max-h-[90vh] max-w-[92vw] flex-col items-center gap-3"
+      >
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label="Закрити фото"
+          className={`absolute -top-11 right-0 flex size-9 cursor-pointer items-center justify-center rounded-full bg-white/15 text-xl leading-none text-white transition-colors hover:bg-white/25 ${focusRing}`}
+        >
+          ×
+        </button>
+
+        {!modalLoaded && (
+          <div className="gallery-shimmer h-[60vh] w-[min(80vw,520px)] rounded-lg" />
+        )}
+
+        <img
+          src={resolveImageSrc(photo.image)}
+          alt={photo.title}
+          onLoad={() => setModalLoaded(true)}
+          className={`max-h-[82vh] w-auto max-w-full rounded-lg object-contain shadow-2xl transition-opacity duration-300 ${
+            modalLoaded ? 'opacity-100' : 'opacity-0'
+          }`}
+        />
+
+        <div className="text-center text-white">
+          <p className="text-sm font-medium">{photo.title}</p>
+          <p className="text-xs text-white/70">{photo.category}</p>
+        </div>
+      </div>
+    </div>
+  )
+}
+
 export default function Galary({
   photos = defaultPhotos,
   comparisons = defaultComparisons,
@@ -167,25 +291,28 @@ export default function Galary({
   const [filter, setFilter] = useState<Filter>('Всі')
   const [showAll, setShowAll] = useState(false)
   const [positions, setPositions] = useState<Record<string, number>>({})
+  const [selectedPhoto, setSelectedPhoto] = useState<GalleryPhoto | null>(null)
+  const [renderBatch, setRenderBatch] = useState(0)
 
-  const showPhotos = filter !== 'До і після'
-  const showComparisons = filter === 'Всі' || filter === 'До і після'
+  const isAllTab = filter === 'Всі'
+  const isComparisonTab = filter === 'До і після'
 
   const filteredPhotos =
-    filter === 'Всі' ? photos : showPhotos ? photos.filter((photo) => photo.category === filter) : []
-  const filteredComparisons = showComparisons ? comparisons : []
+    isAllTab || isComparisonTab
+      ? []
+      : photos.filter((photo) => photo.category === filter)
 
-  const isLimitedAll = filter === 'Всі' && !showAll
-  const shownPhotos = isLimitedAll ? filteredPhotos.slice(0, MAX_PHOTOS_IN_ALL) : filteredPhotos
-  const shownComparisons = isLimitedAll
-    ? filteredComparisons.slice(0, MAX_COMPARISONS_IN_ALL)
-    : filteredComparisons
+  const filteredComparisons =
+    isAllTab || isComparisonTab ? comparisons : []
 
-  const totalItems = filteredPhotos.length + filteredComparisons.length
+  const shownPhotos = filteredPhotos
+  const shownComparisons =
+    isAllTab && !showAll
+      ? filteredComparisons.slice(0, MAX_COMPARISONS_IN_ALL)
+      : filteredComparisons
+
   const hasMoreInAll =
-    filter === 'Всі' &&
-    (filteredPhotos.length > MAX_PHOTOS_IN_ALL ||
-      filteredComparisons.length > MAX_COMPARISONS_IN_ALL)
+    isAllTab && filteredComparisons.length > MAX_COMPARISONS_IN_ALL
 
   return (
     <section
@@ -194,11 +321,69 @@ export default function Galary({
       className="bg-[#FBFAF7] px-4 py-12 font-gallery font-normal text-gallery-ink sm:px-8 lg:py-24"
       lang="uk"
     >
+      <style jsx global>{`
+        @keyframes galleryCardEnter {
+          from {
+            opacity: 0;
+            transform: translateY(14px) scale(0.985);
+          }
+          to {
+            opacity: 1;
+            transform: translateY(0) scale(1);
+          }
+        }
+
+        @keyframes galleryShimmer {
+          0% {
+            background-position: -200% 0;
+          }
+          100% {
+            background-position: 200% 0;
+          }
+        }
+
+        @keyframes galleryModalEnter {
+          from {
+            opacity: 0;
+          }
+          to {
+            opacity: 1;
+          }
+        }
+
+        .gallery-card-enter {
+          animation: galleryCardEnter 460ms cubic-bezier(0.22, 1, 0.36, 1) both;
+        }
+
+        .gallery-shimmer {
+          background: linear-gradient(
+            90deg,
+            #ede8e2 25%,
+            #f8f5f1 50%,
+            #ede8e2 75%
+          );
+          background-size: 200% 100%;
+          animation: galleryShimmer 1.35s ease-in-out infinite;
+        }
+
+        .gallery-modal-enter {
+          animation: galleryModalEnter 220ms ease-out both;
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+          .gallery-card-enter,
+          .gallery-shimmer,
+          .gallery-modal-enter {
+            animation: none;
+          }
+        }
+      `}</style>
+
       <div className="mx-auto flex w-full max-w-[1280px] flex-col gap-6">
         <header className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
           <div className="flex shrink-0 flex-col gap-3">
             <p className="text-xs leading-4 tracking-[3.6px] text-gallery-accent uppercase">— Наші роботи</p>
-            <h2 id="portfolio-title" className="font-gallery-heading text-[48px] leading-none font-normal ">
+            <h2 id="portfolio-title" className="font-gallery-heading text-[48px] leading-none font-normal">
               Галерея <em className="font-gallery-italic text-gallery-accent italic">робіт</em>
             </h2>
           </div>
@@ -215,6 +400,7 @@ export default function Galary({
                   onClick={() => {
                     setFilter(label)
                     setShowAll(false)
+                    setRenderBatch((n) => n + 1)
                   }}
                   className={`min-h-11 cursor-pointer rounded-full px-4 py-2 text-sm leading-5 transition-colors ${focusRing} ${
                     active
@@ -230,16 +416,18 @@ export default function Galary({
         </header>
 
         <div
+          key={`${filter}-${showAll}-${renderBatch}`}
           id="portfolio-grid"
-          className="grid grid-cols-2 gap-3 pt-4 sm:gap-4 lg:grid-cols-4 lg:grid-flow-dense"
+          className="grid grid-cols-1 items-stretch gap-3 pt-4 sm:grid-cols-2 sm:gap-4 lg:grid-cols-4"
         >
-          {shownPhotos.map((photo) => (
-            <PhotoCard key={photo.id} photo={photo} />
+          {shownPhotos.map((photo, index) => (
+            <PhotoCard key={photo.id} photo={photo} index={index} onOpen={setSelectedPhoto} />
           ))}
-          {shownComparisons.map((item) => (
+          {shownComparisons.map((item, index) => (
             <ComparisonCard
               key={item.id}
               item={item}
+              index={index}
               position={positions[item.id] ?? 50}
               onChange={(value) => setPositions((previous) => ({ ...previous, [item.id]: value }))}
             />
@@ -248,20 +436,27 @@ export default function Galary({
 
         <div className="flex flex-wrap items-center justify-between gap-3">
           <p role="status" className="text-xs leading-4 text-[#555152]">
-           У картках «До / Після» можна потягнути повзунок
+            {isAllTab || isComparisonTab
+              ? 'У картках «До / Після» можна потягнути повзунок. Окремі фото доступні у вибраній категорії.'
+              : 'Натисніть на фото, щоб відкрити його у повному розмірі.'}
           </p>
 
           {hasMoreInAll && (
             <button
               type="button"
-              onClick={() => setShowAll((prev) => !prev)}
+              onClick={() => {
+                setShowAll((prev) => !prev)
+                setRenderBatch((n) => n + 1)
+              }}
               className={`cursor-pointer rounded-full bg-gallery-surface px-4 py-2 text-xs font-medium text-[#211E1F] transition-colors hover:bg-[#ece7e3] ${focusRing}`}
             >
-              {showAll ? 'Згорнути до превʼю' : 'Показати всі роботи'}
+              {showAll ? 'Згорнути до 4 робіт' : 'Показати всі «До / Після»'}
             </button>
           )}
         </div>
       </div>
+
+      <PhotoModal photo={selectedPhoto} onClose={() => setSelectedPhoto(null)} />
     </section>
   )
 }

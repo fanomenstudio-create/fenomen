@@ -248,6 +248,11 @@ export default function AdminGalleryPage() {
       patch = { ...patch, title: trimmed }
     }
 
+    if (typeof patch.sort_order === 'number') {
+      const normalizedOrder = Number.isFinite(patch.sort_order) ? Math.max(0, patch.sort_order) : 0
+      patch = { ...patch, sort_order: normalizedOrder }
+    }
+
     const { error } = await supabase.from('gallery').update(patch).eq('id', id)
     if (error) {
       notify(`Помилка оновлення: ${error.message}`)
@@ -492,34 +497,52 @@ export default function AdminGalleryPage() {
           {filteredItems.map((item) => (
             <div
               key={item.id}
-              className="flex flex-col overflow-hidden rounded-xl border border-[#e6dde8] bg-white"
+              className="relative z-0 flex h-full flex-col overflow-hidden rounded-xl border border-[#e6dde8] bg-white"
             >
-              <div className="relative">
+              <div className="relative z-0 h-52 shrink-0 bg-[#f6f2f7]">
                 {item.kind === 'comparison' ? (
-                  <div className="grid h-52 grid-cols-2">
-                    {item.before_url && (
-                      <img src={item.before_url} alt="До" className="h-full w-full object-cover" />
-                    )}
-                    {item.after_url && (
-                      <img src={item.after_url} alt="Після" className="h-full w-full object-cover" />
-                    )}
+                  <div className="grid h-full grid-cols-2 divide-x divide-white/60">
+                    <div className="relative h-full overflow-hidden">
+                      {item.before_url && (
+                        <img
+                          src={item.before_url}
+                          alt="До"
+                          className="h-full w-full object-cover object-top"
+                        />
+                      )}
+                      <span className="pointer-events-none absolute bottom-2 left-2 rounded bg-black/65 px-1.5 py-0.5 text-[10px] font-medium text-white">
+                        До
+                      </span>
+                    </div>
+                    <div className="relative h-full overflow-hidden">
+                      {item.after_url && (
+                        <img
+                          src={item.after_url}
+                          alt="Після"
+                          className="h-full w-full object-cover object-top"
+                        />
+                      )}
+                      <span className="pointer-events-none absolute bottom-2 right-2 rounded bg-black/65 px-1.5 py-0.5 text-[10px] font-medium text-white">
+                        Після
+                      </span>
+                    </div>
                   </div>
                 ) : (
                   item.image_url && (
                     <img
                       src={item.image_url}
                       alt={item.title}
-                      className="h-52 w-full object-cover"
+                      className="h-full w-full object-cover object-top"
                     />
                   )
                 )}
-                <span className="absolute top-2.5 left-2.5 rounded-md bg-black/70 px-2 py-0.5 text-[11px] font-medium text-white">
+                <span className="pointer-events-none absolute top-2.5 left-2.5 rounded-md bg-black/70 px-2 py-0.5 text-[11px] font-medium text-white">
                   {item.kind === 'comparison' ? 'До / Після' : item.category}
                 </span>
               </div>
 
-              <div className="flex flex-1 flex-col justify-between space-y-3 p-4">
-                <div className="space-y-2.5">
+              <div className="relative z-10 flex flex-1 flex-col justify-between gap-4 bg-white p-4">
+                <div className="space-y-3">
                   <label className="block text-[11px] font-medium text-[#757072]">
                     Назва
                     <input
@@ -535,11 +558,11 @@ export default function AdminGalleryPage() {
                       onKeyDown={(e) => {
                         if (e.key === 'Enter') e.currentTarget.blur()
                       }}
-                      className="mt-1 w-full rounded-md border border-[#dcd4de] px-2.5 py-1.5 text-sm text-[#181617]"
+                      className="mt-1 w-full rounded-md border border-[#dcd4de] bg-white px-2.5 py-1.5 text-sm text-[#181617]"
                     />
                   </label>
 
-                  {item.kind === 'photo' && (
+                  {item.kind === 'photo' ? (
                     <div className="grid grid-cols-2 gap-2">
                       <label className="block text-[11px] font-medium text-[#757072]">
                         Категорія
@@ -571,6 +594,33 @@ export default function AdminGalleryPage() {
                           <option value="tall">tall</option>
                           <option value="wide">wide</option>
                         </select>
+                      </label>
+                    </div>
+                  ) : (
+                    <div className="flex items-center justify-between gap-2 rounded-lg bg-[#faf7fb] px-3 py-2 text-xs text-[#555152]">
+                      <span>Тип: порівняння «До / Після»</span>
+                      <label className="flex items-center gap-1.5 text-[11px]">
+                        Порядок
+                        <input
+                          type="number"
+                          min={0}
+                          value={item.sort_order}
+                          onChange={(e) =>
+                            setItems((prev) =>
+                              prev.map((row) =>
+                                row.id === item.id
+                                  ? { ...row, sort_order: Number(e.target.value) || 0 }
+                                  : row
+                              )
+                            )
+                          }
+                          onBlur={(e) =>
+                            handleUpdateMeta(item.id, {
+                              sort_order: Number(e.target.value) || 0,
+                            })
+                          }
+                          className="w-16 rounded border border-[#dcd4de] bg-white px-2 py-1 text-right text-xs text-[#181617]"
+                        />
                       </label>
                     </div>
                   )}
