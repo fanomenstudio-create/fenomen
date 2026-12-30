@@ -96,7 +96,7 @@ function GalleryImage({
       <div
         role="img"
         aria-label={`${title}: фото недоступне`}
-        className="grid min-h-[280px] w-full place-items-center bg-[#F3EFEA] p-4 text-center text-sm text-[#423f40]"
+        className="grid h-full min-h-[280px] w-full place-items-center bg-[#F3EFEA] p-4 text-center text-sm text-[#423f40]"
       >
         Фото недоступне
       </div>
@@ -163,7 +163,7 @@ function PhotoCard({
         <GalleryImage image={photo.image} title={photo.title} zoom mode="natural" />
       </button>
 
-      <figcaption className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/45 to-transparent px-3.5 pt-10 pb-3 text-sm leading-5 text-white opacity-0 transition-opacity duration-200 group-hover:opacity-100">
+      <figcaption className="pointer-events-none absolute inset-x-0 bottom-0 z-[4] bg-gradient-to-t from-black/80 via-black/45 to-transparent px-3.5 pt-10 pb-3 text-sm leading-5 text-white opacity-0 transition-opacity duration-200 group-hover:opacity-100">
         <span className="block truncate">{photo.title}</span>
       </figcaption>
     </figure>
@@ -186,12 +186,12 @@ function ComparisonCard({
       style={{ animationDelay: `${Math.min(index * 70, 350)}ms` }}
       className={`${card} gallery-card-enter group min-h-[360px] sm:min-h-[440px] focus-within:ring-2 focus-within:ring-gallery-accent focus-within:ring-offset-2 focus-within:ring-offset-[#FBFAF7]`}
     >
-      <div className="absolute inset-0">
+      <div className="absolute inset-0 z-[1]">
         <GalleryImage image={item.after} title={`${item.title} — після`} mode="fill" />
       </div>
 
       <div
-        className="absolute inset-0"
+        className="absolute inset-0 z-[2]"
         style={{ clipPath: `inset(0 ${100 - position}% 0 0)` }}
       >
         <GalleryImage image={item.before} title={`${item.title} — до`} mode="fill" />
@@ -223,7 +223,8 @@ function ComparisonCard({
         aria-label={`Порівняння до і після: ${item.title}`}
         aria-valuetext={`${position}% фото «до», ${100 - position}% фото «після»`}
         onChange={(event) => onChange(event.currentTarget.valueAsNumber)}
-        className="absolute inset-0 z-10 m-0 h-full w-full cursor-ew-resize touch-pan-y appearance-none opacity-0 [&::-moz-range-thumb]:size-px [&::-webkit-slider-thumb]:size-px [&::-webkit-slider-thumb]:appearance-none"
+        onInput={(event) => onChange(event.currentTarget.valueAsNumber)}
+        className="pointer-events-auto absolute inset-0 z-20 m-0 h-full w-full cursor-ew-resize touch-pan-y appearance-none bg-transparent opacity-0 [&::-moz-range-thumb]:size-px [&::-webkit-slider-thumb]:size-px [&::-webkit-slider-thumb]:appearance-none"
       />
     </figure>
   )
@@ -243,6 +244,7 @@ function PhotoModal({
   useEffect(() => {
     if (!photo) return
 
+    setModalLoaded(false)
     const el = modalImgRef.current
     const syncFromCache = () => {
       if (el?.complete && el.naturalWidth > 0) {
@@ -296,6 +298,7 @@ function PhotoModal({
         )}
 
         <img
+          key={photo.id}
           ref={modalImgRef}
           src={resolvedSrc}
           alt={photo.title}
