@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 const assetPathPrefix = '/assets'
 const filters = ['Всі', 'Фарбування', 'Блонд', 'Стрижки', 'Зачіски', 'Брови', 'До і після'] as const
@@ -66,13 +66,29 @@ function GalleryImage({
   mode?: 'natural' | 'fill'
   className?: string
 }) {
+  const resolvedSrc = resolveImageSrc(image)
+  const imgRef = useRef<HTMLImageElement | null>(null)
   const [loaded, setLoaded] = useState(false)
   const [failed, setFailed] = useState(false)
-  const resolvedSrc = resolveImageSrc(image)
 
   useEffect(() => {
-    setLoaded(false)
-    setFailed(false)
+    const el = imgRef.current
+    if (!el) return
+
+    const syncFromCache = () => {
+      if (!el.complete) return
+      if (el.naturalWidth > 0) {
+        setFailed(false)
+        setLoaded(true)
+      } else {
+        setFailed(true)
+        setLoaded(true)
+      }
+    }
+
+    syncFromCache()
+    const raf = requestAnimationFrame(syncFromCache)
+    return () => cancelAnimationFrame(raf)
   }, [resolvedSrc])
 
   if (failed) {
@@ -93,22 +109,26 @@ function GalleryImage({
         <div
           aria-hidden="true"
           className={`gallery-shimmer ${
-            mode === 'fill' ? 'absolute inset-0' : 'h-[360px] w-full'
+            mode === 'fill' ? 'absolute inset-0 z-[2]' : 'h-[360px] w-full'
           }`}
         />
       )}
 
       <img
+        ref={imgRef}
         src={resolvedSrc}
         alt={title}
-        onLoad={() => setLoaded(true)}
+        onLoad={() => {
+          setFailed(false)
+          setLoaded(true)
+        }}
         onError={() => {
           setFailed(true)
           setLoaded(true)
         }}
         draggable={false}
         decoding="async"
-        className={`select-none transition-[opacity,transform] duration-500 ease-out ${
+        className={`relative z-[1] select-none transition-[opacity,transform] duration-500 ease-out ${
           mode === 'fill'
             ? 'h-full w-full object-cover object-top'
             : 'mx-auto block max-h-[520px] min-h-[280px] w-full bg-[#F3EFEA] object-contain'
@@ -216,14 +236,22 @@ function PhotoModal({
   photo: GalleryPhoto | null
   onClose: () => void
 }) {
+  const modalImgRef = useRef<HTMLImageElement | null>(null)
   const [modalLoaded, setModalLoaded] = useState(false)
-
-  useEffect(() => {
-    setModalLoaded(false)
-  }, [photo?.id, photo?.image])
+  const resolvedSrc = photo ? resolveImageSrc(photo.image) : ''
 
   useEffect(() => {
     if (!photo) return
+
+    const el = modalImgRef.current
+    const syncFromCache = () => {
+      if (el?.complete && el.naturalWidth > 0) {
+        setModalLoaded(true)
+      }
+    }
+
+    syncFromCache()
+    const raf = requestAnimationFrame(syncFromCache)
 
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') onClose()
@@ -234,10 +262,11 @@ function PhotoModal({
     window.addEventListener('keydown', onKeyDown)
 
     return () => {
+      cancelAnimationFrame(raf)
       document.body.style.overflow = previousOverflow
       window.removeEventListener('keydown', onKeyDown)
     }
-  }, [photo, onClose])
+  }, [photo, resolvedSrc, onClose])
 
   if (!photo) return null
 
@@ -267,7 +296,8 @@ function PhotoModal({
         )}
 
         <img
-          src={resolveImageSrc(photo.image)}
+          ref={modalImgRef}
+          src={resolvedSrc}
           alt={photo.title}
           onLoad={() => setModalLoaded(true)}
           className={`max-h-[82vh] w-auto max-w-full rounded-lg object-contain shadow-2xl transition-opacity duration-300 ${
@@ -292,7 +322,6 @@ export default function Galary({
   const [showAll, setShowAll] = useState(false)
   const [positions, setPositions] = useState<Record<string, number>>({})
   const [selectedPhoto, setSelectedPhoto] = useState<GalleryPhoto | null>(null)
-  const [renderBatch, setRenderBatch] = useState(0)
 
   const isAllTab = filter === 'Всі'
   const isComparisonTab = filter === 'До і після'
@@ -400,7 +429,6 @@ export default function Galary({
                   onClick={() => {
                     setFilter(label)
                     setShowAll(false)
-                    setRenderBatch((n) => n + 1)
                   }}
                   className={`min-h-11 cursor-pointer rounded-full px-4 py-2 text-sm leading-5 transition-colors ${focusRing} ${
                     active
@@ -416,7 +444,7 @@ export default function Galary({
         </header>
 
         <div
-          key={`${filter}-${showAll}-${renderBatch}`}
+          key={`${filter}-${showAll}`}
           id="portfolio-grid"
           className="grid grid-cols-1 items-stretch gap-3 pt-4 sm:grid-cols-2 sm:gap-4 lg:grid-cols-4"
         >
@@ -444,10 +472,7 @@ export default function Galary({
           {hasMoreInAll && (
             <button
               type="button"
-              onClick={() => {
-                setShowAll((prev) => !prev)
-                setRenderBatch((n) => n + 1)
-              }}
+              onClick={() => setShowAll((prev) => !prev)}
               className={`cursor-pointer rounded-full bg-gallery-surface px-4 py-2 text-xs font-medium text-[#211E1F] transition-colors hover:bg-[#ece7e3] ${focusRing}`}
             >
               {showAll ? 'Згорнути до 4 робіт' : 'Показати всі «До / Після»'}
