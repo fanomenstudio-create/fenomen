@@ -1,10 +1,11 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 
 const assetPathPrefix = '/assets'
 const filters = ['Всі', 'Фарбування', 'Блонд', 'Стрижки', 'Зачіски', 'Брови', 'До і після'] as const
 type Filter = (typeof filters)[number]
+type PhotoCategory = Exclude<Filter, 'Всі' | 'До і після'>
 
 const MAX_COMPARISONS_IN_ALL = 4
 
@@ -12,15 +13,20 @@ export type GalleryPhoto = {
   id: string
   image: string
   title: string
-  category: Exclude<Filter, 'Всі' | 'До і після'>
+  category: PhotoCategory
   span?: 'normal' | 'tall' | 'wide'
 }
 
 export type GalleryComparison = {
   id: string
   title: string
-  before: string
-  after: string
+  before: string | null
+  after: string | null
+  category?: string | null
+  secondaryCategory?: string | null
+  secondary_category?: string | null
+  before_url?: string | null
+  after_url?: string | null
 }
 
 export type GalaryProps = {
@@ -36,13 +42,18 @@ const defaultPhotos: GalleryPhoto[] = [
 ]
 
 const defaultComparisons: GalleryComparison[] = [
-  { id: 'c-1', title: 'Вихід з чорного кольору в блонд FENOMEN', before: 'img_1.webp', after: 'img_2.webp' },
-  { id: 'c-2', title: 'Оновлення тону та блиску FENOMEN', before: 'img_1.webp', after: 'img_2.webp' },
+  { id: 'c-1', title: 'Вихід з чорного кольору в блонд FENOMEN', before: 'img_1.webp', after: 'img_2.webp', secondaryCategory: 'Блонд' },
+  { id: 'c-2', title: 'Оновлення тону та блиску FENOMEN', before: 'img_1.webp', after: 'img_2.webp', secondaryCategory: 'Фарбування' },
   { id: 'c-3', title: 'Корекція форми та фарбування FENOMEN', before: 'img_1.webp', after: 'img_2.webp' },
   { id: 'c-4', title: 'Реконструкція та блонд FENOMEN', before: 'img_1.webp', after: 'img_2.webp' },
 ]
 
-function resolveImageSrc(src: string) {
+function normalizeCategory(value?: string | null) {
+  return (value ?? '').trim().toLowerCase()
+}
+
+function resolveImageSrc(src?: string | null) {
+  if (!src) return ''
   if (/^https?:\/\//i.test(src) || src.startsWith('/')) return src
   return `${assetPathPrefix}/${src}`
 }
@@ -58,20 +69,31 @@ function GalleryImage({
   title,
   zoom,
   mode = 'natural',
+  fit = 'contain',
   className = '',
 }: {
-  image: string
+  image?: string | null
   title: string
   zoom?: boolean
   mode?: 'natural' | 'fill'
+  fit?: 'contain' | 'cover'
   className?: string
 }) {
   const resolvedSrc = resolveImageSrc(image)
   const imgRef = useRef<HTMLImageElement | null>(null)
   const [loaded, setLoaded] = useState(false)
-  const [failed, setFailed] = useState(false)
+  const [failed, setFailed] = useState(!resolvedSrc)
 
   useEffect(() => {
+    if (!resolvedSrc) {
+      setFailed(true)
+      setLoaded(true)
+      return
+    }
+
+    setFailed(false)
+    setLoaded(false)
+
     const el = imgRef.current
     if (!el) return
 
@@ -91,12 +113,12 @@ function GalleryImage({
     return () => cancelAnimationFrame(raf)
   }, [resolvedSrc])
 
-  if (failed) {
+  if (failed || !resolvedSrc) {
     return (
       <div
         role="img"
         aria-label={`${title}: фото недоступне`}
-        className="grid h-full min-h-[280px] w-full place-items-center bg-[#F3EFEA] p-4 text-center text-sm text-[#423f40]"
+        className="grid h-full min-h-[220px] w-full place-items-center bg-[#F3EFEA] p-4 text-center text-sm text-[#423f40]"
       >
         Фото недоступне
       </div>
@@ -109,7 +131,7 @@ function GalleryImage({
         <div
           aria-hidden="true"
           className={`gallery-shimmer ${
-            mode === 'fill' ? 'absolute inset-0 z-[2]' : 'h-[360px] w-full'
+            mode === 'fill' ? 'absolute inset-0 z-[2]' : 'h-[320px] w-full'
           }`}
         />
       )}
@@ -130,8 +152,8 @@ function GalleryImage({
         decoding="async"
         className={`relative z-[1] select-none transition-[opacity,transform] duration-500 ease-out ${
           mode === 'fill'
-            ? 'h-full w-full object-cover object-top'
-            : 'mx-auto block max-h-[520px] min-h-[280px] w-full bg-[#F3EFEA] object-contain'
+            ? `h-full w-full ${fit === 'cover' ? 'object-cover object-top' : 'object-contain object-center'}`
+            : 'mx-auto block h-auto w-full bg-[#F3EFEA] object-contain object-center'
         } ${loaded ? 'translate-y-0 opacity-100' : 'translate-y-2 opacity-0'} ${
           zoom ? 'group-hover:scale-[1.025]' : ''
         } ${className}`}
@@ -152,7 +174,7 @@ function PhotoCard({
   return (
     <figure
       style={{ animationDelay: `${Math.min(index * 70, 350)}ms` }}
-      className={`${card} gallery-card-enter group flex h-full flex-col justify-center`}
+      className={`${card} gallery-card-enter group flex h-full w-full flex-col justify-center`}
     >
       <button
         type="button"
@@ -181,20 +203,23 @@ function ComparisonCard({
   position: number
   onChange: (position: number) => void
 }) {
+  const beforeSrc = item.before ?? item.before_url ?? null
+  const afterSrc = item.after ?? item.after_url ?? null
+
   return (
     <figure
       style={{ animationDelay: `${Math.min(index * 70, 350)}ms` }}
-      className={`${card} gallery-card-enter group min-h-[360px] sm:min-h-[440px] focus-within:ring-2 focus-within:ring-gallery-accent focus-within:ring-offset-2 focus-within:ring-offset-[#FBFAF7]`}
+      className={`${card} gallery-card-enter group aspect-[3/4] w-full sm:aspect-[4/5] focus-within:ring-2 focus-within:ring-gallery-accent focus-within:ring-offset-2 focus-within:ring-offset-[#FBFAF7]`}
     >
       <div className="absolute inset-0 z-[1]">
-        <GalleryImage image={item.after} title={`${item.title} — після`} mode="fill" />
+        <GalleryImage image={afterSrc} title={`${item.title} — після`} mode="fill" fit="contain" />
       </div>
 
       <div
         className="absolute inset-0 z-[2]"
         style={{ clipPath: `inset(0 ${100 - position}% 0 0)` }}
       >
-        <GalleryImage image={item.before} title={`${item.title} — до`} mode="fill" />
+        <GalleryImage image={beforeSrc} title={`${item.title} — до`} mode="fill" fit="contain" />
       </div>
 
       <span className={`${badge} pointer-events-none top-3 left-3 z-[4]`}>До</span>
@@ -328,14 +353,36 @@ export default function Galary({
 
   const isAllTab = filter === 'Всі'
   const isComparisonTab = filter === 'До і після'
+  const activeFilterKey = normalizeCategory(filter)
+
+  const normalizedComparisons = useMemo(
+    () =>
+      comparisons.map((item) => {
+        const rawSecondary = item.secondaryCategory ?? item.secondary_category ?? null
+        const normalizedSecondary = normalizeCategory(rawSecondary)
+        const normalizedPrimary = normalizeCategory(item.category)
+        return {
+          ...item,
+          normalizedSecondary,
+          normalizedPrimary,
+        }
+      }),
+    [comparisons]
+  )
 
   const filteredPhotos =
     isAllTab || isComparisonTab
       ? []
-      : photos.filter((photo) => photo.category === filter)
+      : photos.filter((photo) => normalizeCategory(photo.category) === activeFilterKey)
 
   const filteredComparisons =
-    isAllTab || isComparisonTab ? comparisons : []
+    isAllTab || isComparisonTab
+      ? normalizedComparisons
+      : normalizedComparisons.filter(
+          (item) =>
+            item.normalizedSecondary === activeFilterKey ||
+            (item.normalizedPrimary !== 'до і після' && item.normalizedPrimary === activeFilterKey)
+        )
 
   const shownPhotos = filteredPhotos
   const shownComparisons =
@@ -345,6 +392,8 @@ export default function Galary({
 
   const hasMoreInAll =
     isAllTab && filteredComparisons.length > MAX_COMPARISONS_IN_ALL
+
+  const isEmpty = shownPhotos.length === 0 && shownComparisons.length === 0
 
   return (
     <section
@@ -446,24 +495,33 @@ export default function Galary({
           </div>
         </header>
 
-        <div
-          key={`${filter}-${showAll}`}
-          id="portfolio-grid"
-          className="grid grid-cols-1 items-stretch gap-3 pt-4 sm:grid-cols-2 sm:gap-4 lg:grid-cols-4"
-        >
-          {shownPhotos.map((photo, index) => (
-            <PhotoCard key={photo.id} photo={photo} index={index} onOpen={setSelectedPhoto} />
-          ))}
-          {shownComparisons.map((item, index) => (
-            <ComparisonCard
-              key={item.id}
-              item={item}
-              index={index}
-              position={positions[item.id] ?? 50}
-              onChange={(value) => setPositions((previous) => ({ ...previous, [item.id]: value }))}
-            />
-          ))}
-        </div>
+        {isEmpty ? (
+          <div
+            id="portfolio-grid"
+            className="rounded-xl border border-dashed border-[#dcd4de] bg-[#F3EFEA] p-10 text-center text-sm text-[#555152]"
+          >
+            У цій категорії поки немає робіт.
+          </div>
+        ) : (
+          <div
+            key={`${filter}-${showAll}`}
+            id="portfolio-grid"
+            className="grid grid-cols-1 items-stretch gap-3 pt-4 sm:grid-cols-2 sm:gap-4 lg:grid-cols-4"
+          >
+            {shownPhotos.map((photo, index) => (
+              <PhotoCard key={photo.id} photo={photo} index={index} onOpen={setSelectedPhoto} />
+            ))}
+            {shownComparisons.map((item, index) => (
+              <ComparisonCard
+                key={item.id}
+                item={item}
+                index={index}
+                position={positions[item.id] ?? 50}
+                onChange={(value) => setPositions((previous) => ({ ...previous, [item.id]: value }))}
+              />
+            ))}
+          </div>
+        )}
 
         <div className="flex flex-wrap items-center justify-between gap-3">
           <p role="status" className="text-xs leading-4 text-[#555152]">

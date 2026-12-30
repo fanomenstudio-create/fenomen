@@ -13,8 +13,10 @@ type GalleryRow = {
   kind: KindType
   title: string
   category: string
+  secondary_category?: string | null
   span: SpanType
   image_url: string | null
+  storage_path?: string | null
   public_id: string | null
   before_url: string | null
   before_public_id: string | null
@@ -80,6 +82,7 @@ export default function AdminGalleryPage() {
   const [kind, setKind] = useState<KindType>('photo')
   const [title, setTitle] = useState('')
   const [category, setCategory] = useState<PhotoCategory>('Фарбування')
+  const [secondaryCategory, setSecondaryCategory] = useState<string>('')
   const [span, setSpan] = useState<SpanType>('normal')
 
   const [photoFile, setPhotoFile] = useState<File | null>(null)
@@ -134,7 +137,9 @@ export default function AdminGalleryPage() {
     const photos = items.filter((i) => i.kind === 'photo').length
     const comparisons = items.filter((i) => i.kind === 'comparison').length
     const byCategory = CATEGORIES.reduce<Record<string, number>>((acc, cat) => {
-      acc[cat] = items.filter((i) => i.kind === 'photo' && i.category === cat).length
+      acc[cat] = items.filter(
+        (i) => i.category === cat || (i.kind === 'comparison' && i.secondary_category === cat)
+      ).length
       return acc
     }, {})
     return { total: items.length, photos, comparisons, byCategory }
@@ -147,13 +152,15 @@ export default function AdminGalleryPage() {
         filterCategory === 'Всі'
           ? true
           : filterCategory === 'До і після'
-            ? item.kind === 'comparison'
-            : item.kind === 'photo' && item.category === filterCategory
+            ? item.kind === 'comparison' || item.category === 'До і після'
+            : item.category === filterCategory ||
+              (item.kind === 'comparison' && item.secondary_category === filterCategory)
 
       const matchesSearch =
         !q ||
         (item.title || '').toLowerCase().includes(q) ||
-        (item.category || '').toLowerCase().includes(q)
+        (item.category || '').toLowerCase().includes(q) ||
+        (item.secondary_category || '').toLowerCase().includes(q)
 
       return matchesCat && matchesSearch
     })
@@ -172,8 +179,10 @@ export default function AdminGalleryPage() {
         kind,
         title: title.trim() || 'Робота салону FENOMEN',
         category: kind === 'comparison' ? 'До і після' : category,
+        secondary_category: kind === 'comparison' ? secondaryCategory || null : null,
         span: kind === 'comparison' ? ('normal' as SpanType) : span,
         sort_order: nextSortOrder,
+        storage_path: '',
       }
 
       let insertPayload: Omit<GalleryRow, 'id'>
@@ -221,6 +230,7 @@ export default function AdminGalleryPage() {
       setItems((prev) => [created, ...prev])
       setSavedTitles((prev) => ({ ...prev, [created.id]: created.title ?? '' }))
       setTitle('')
+      setSecondaryCategory('')
       setPhotoFile(null)
       setBeforeFile(null)
       setAfterFile(null)
@@ -235,7 +245,7 @@ export default function AdminGalleryPage() {
 
   const handleUpdateMeta = async (
     id: string,
-    patch: Partial<Pick<GalleryRow, 'title' | 'category' | 'span' | 'sort_order'>>
+    patch: Partial<Pick<GalleryRow, 'title' | 'category' | 'secondary_category' | 'span' | 'sort_order'>>
   ) => {
     if (typeof patch.title === 'string') {
       const trimmed = patch.title.trim() || 'Робота салону FENOMEN'
@@ -401,8 +411,23 @@ export default function AdminGalleryPage() {
               </select>
             </>
           ) : (
-            <div className="flex items-center text-sm text-[#555152] md:col-span-2">
-              Категорія автоматично: «До і після»
+            <div className="flex flex-col gap-2 md:col-span-2 sm:flex-row sm:items-center sm:gap-3">
+              <select
+                value={secondaryCategory}
+                onChange={(e) => setSecondaryCategory(e.target.value)}
+                aria-label="Додаткова категорія для До / Після"
+                className="rounded-lg border border-[#dcd4de] px-3 py-2 text-sm"
+              >
+                <option value="">Додаткова категорія: немає</option>
+                {CATEGORIES.map((c) => (
+                  <option key={c} value={c}>
+                    + {c}
+                  </option>
+                ))}
+              </select>
+              <span className="text-xs text-[#555152]">
+                Основна завжди «До і після». За бажанням додайте 1 категорію.
+              </span>
             </div>
           )}
         </div>
@@ -537,7 +562,11 @@ export default function AdminGalleryPage() {
                   )
                 )}
                 <span className="pointer-events-none absolute top-2.5 left-2.5 rounded-md bg-black/70 px-2 py-0.5 text-[11px] font-medium text-white">
-                  {item.kind === 'comparison' ? 'До / Після' : item.category}
+                  {item.kind === 'comparison'
+                    ? item.secondary_category
+                      ? `До / Після · +${item.secondary_category}`
+                      : 'До / Після'
+                    : item.category}
                 </span>
               </div>
 
@@ -597,9 +626,28 @@ export default function AdminGalleryPage() {
                       </label>
                     </div>
                   ) : (
-                    <div className="flex items-center justify-between gap-2 rounded-lg bg-[#faf7fb] px-3 py-2 text-xs text-[#555152]">
-                      <span>Тип: порівняння «До / Після»</span>
-                      <label className="flex items-center gap-1.5 text-[11px]">
+                    <div className="grid grid-cols-2 gap-2">
+                      <label className="block text-[11px] font-medium text-[#757072]">
+                        Дод. категорія
+                        <select
+                          value={item.secondary_category ?? ''}
+                          onChange={(e) =>
+                            handleUpdateMeta(item.id, {
+                              secondary_category: e.target.value || null,
+                            })
+                          }
+                          className="mt-1 w-full rounded-md border border-[#dcd4de] bg-white px-2 py-1.5 text-xs text-[#181617]"
+                        >
+                          <option value="">Немає</option>
+                          {CATEGORIES.map((c) => (
+                            <option key={c} value={c}>
+                              {c}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+
+                      <label className="block text-[11px] font-medium text-[#757072]">
                         Порядок
                         <input
                           type="number"
@@ -619,7 +667,7 @@ export default function AdminGalleryPage() {
                               sort_order: Number(e.target.value) || 0,
                             })
                           }
-                          className="w-16 rounded border border-[#dcd4de] bg-white px-2 py-1 text-right text-xs text-[#181617]"
+                          className="mt-1 w-full rounded-md border border-[#dcd4de] bg-white px-2 py-1.5 text-xs text-[#181617]"
                         />
                       </label>
                     </div>

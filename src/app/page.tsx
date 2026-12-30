@@ -101,12 +101,13 @@ const salonSchema = {
 
 const filters = ['Всі', 'Фарбування', 'Блонд', 'Стрижки', 'Зачіски', 'Брови', 'До і після'] as const
 type Filter = (typeof filters)[number]
+type PhotoCategory = Exclude<Filter, 'Всі' | 'До і після'>
 
 export type GalleryPhoto = {
   id: string
   image: string
   title: string
-  category: Exclude<Filter, 'Всі' | 'До і після'>
+  category: PhotoCategory
   span?: 'normal' | 'tall' | 'wide'
 }
 
@@ -115,6 +116,7 @@ export type GalleryComparison = {
   title: string
   before: string
   after: string
+  secondaryCategory?: PhotoCategory | null
 }
 
 export type GalaryProps = {
@@ -156,6 +158,7 @@ export default async function HomePage() {
         title: r.title,
         before: r.before_url,
         after: r.after_url,
+        secondaryCategory: (r.secondary_category || null) as GalleryComparison['secondaryCategory'],
       })) ?? undefined
 
   return (
